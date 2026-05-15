@@ -1,0 +1,5 @@
+- python installed on the system
+- nmap binary
+- python-nmap
+
+its preferd to use virtual envirement (venv) to use the tool 

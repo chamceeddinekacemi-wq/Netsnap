@@ -1,0 +1,11 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# NetSnap snapshots
+snapshots/
+
+# Editor files
+.vscode/
+.idea/
