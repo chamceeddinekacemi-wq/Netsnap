@@ -11,6 +11,8 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"syscall"
+	"time"
 
 	"netsnap/internal/model"
 	"netsnap/internal/netutil"
@@ -229,6 +231,13 @@ func (s *NmapScanner) Scan(ctx context.Context, subnet string, firstSeenMap map[
 
 	args := s.buildArgs(subnet)
 	cmd := exec.CommandContext(ctx, s.binaryPath, args...)
+	cmd.Cancel = func() error {
+		if cmd.Process != nil {
+			return cmd.Process.Signal(syscall.SIGTERM)
+		}
+		return nil
+	}
+	cmd.WaitDelay = 2 * time.Second
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -244,10 +253,13 @@ func (s *NmapScanner) Scan(ctx context.Context, subnet string, firstSeenMap map[
 
 	hosts, parseErr := ParseNmapXML(stdout, firstSeenMap, seenAt)
 
-	if waitErr := cmd.Wait(); waitErr != nil {
-		if ctx.Err() != nil {
-			return nil, fmt.Errorf("nmap scan cancelled: %w", ctx.Err())
-		}
+	waitErr := cmd.Wait()
+
+	if ctx.Err() != nil {
+		return nil, fmt.Errorf("nmap scan cancelled: %w", ctx.Err())
+	}
+
+	if waitErr != nil {
 		if parseErr != nil {
 			return nil, fmt.Errorf("nmap failed (%v): %s", waitErr, stderrBuf.String())
 		}

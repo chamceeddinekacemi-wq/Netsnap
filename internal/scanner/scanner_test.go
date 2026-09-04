@@ -1,8 +1,11 @@
 package scanner_test
 
 import (
+	"context"
+	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"netsnap/internal/scanner"
 )
@@ -82,5 +85,44 @@ func TestParseNmapXML(t *testing.T) {
 func TestCheckNmapBinary(t *testing.T) {
 	if err := scanner.CheckNmapBinary(); err != nil {
 		t.Logf("nmap not installed on test host: %v", err)
+	}
+}
+
+func TestParseNmapXML_Truncated(t *testing.T) {
+	truncatedInputs := []string{
+		"",
+		"<?xml",
+		"<?xml version=\"1.0\"?><nmaprun><host><status state=\"up\"/>",
+		"<malformed",
+	}
+
+	for _, input := range truncatedInputs {
+		t.Run("truncated input", func(t *testing.T) {
+			_, err := scanner.ParseNmapXML(strings.NewReader(input), nil, "2026-01-01T00:00:00")
+			if err == nil {
+				t.Errorf("expected error on truncated XML, got nil")
+			}
+		})
+	}
+}
+
+func TestScanContextCancellationDuringActiveScan(t *testing.T) {
+	if err := scanner.CheckNmapBinary(); err != nil {
+		t.Skip("nmap binary not available, skipping active scan test")
+	}
+
+	sc := scanner.NewNmapScanner()
+	ctx, cancel := context.WithCancel(context.Background())
+
+	// Cancel context after a tiny delay while scan is active
+	time.AfterFunc(15*time.Millisecond, cancel)
+
+	_, err := sc.Scan(ctx, "127.0.0.1/32", nil, "2026-01-01T00:00:00")
+	if err == nil {
+		t.Fatalf("expected error on cancelled scan, got nil")
+	}
+
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("expected error to wrap context.Canceled, got: %v", err)
 	}
 }

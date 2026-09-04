@@ -21,7 +21,7 @@ func TestRootHelp(t *testing.T) {
 	}
 
 	output := buf.String()
-	if !strings.Contains(output, "scan") || !strings.Contains(output, "diff") || !strings.Contains(output, "list") {
+	if !strings.Contains(output, "scan") || !strings.Contains(output, "diff") || !strings.Contains(output, "list") || !strings.Contains(output, "watch") {
 		t.Errorf("expected subcommands in help output, got:\n%s", output)
 	}
 }

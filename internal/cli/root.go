@@ -35,6 +35,7 @@ generates Markdown reports, and tracks network drift over time with diffs.`,
 		newReportCmd(cfg),
 		newListCmd(cfg),
 		newDiffCmd(cfg),
+		newWatchCmd(cfg),
 	)
 
 	return rootCmd
